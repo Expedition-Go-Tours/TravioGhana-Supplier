@@ -23,23 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-function extractPrice(tour) {
-  try {
-    const prices = tour?.schedulesAndPricing?.pricingSchedules?.schedules?.[0]?.prices;
-    if (prices?.length > 0) {
-      const minPrice = Math.min(...prices.map((p) => p.retailPrice || Infinity));
-      return minPrice !== Infinity ? minPrice : null;
-    }
-  } catch { /* ignore */ }
-  return null;
-}
-
-function extractCurrency(tour) {
-  try {
-    return tour?.schedulesAndPricing?.pricingSchedules?.currency || "USD";
-  } catch { /* ignore */ return "USD"; }
-}
+import { productPriceInfo } from "../utils/priceDisplay";
 
 function extractCategory(tour) {
   try {
@@ -430,8 +414,7 @@ export default function ProductsListPage() {
               const src = product.coverPhoto || product.photos?.find(p => p);
               const pid = product.id;
               const showSkeleton = src && !imgLoaded[pid] && !imgErrors[pid];
-              const price = extractPrice(product);
-              const currency = extractCurrency(product);
+              const priceInfo = productPriceInfo(product);
               const category = extractCategory(product);
 
               return (
@@ -494,12 +477,14 @@ export default function ProductsListPage() {
 
                     {/* Price + Status */}
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
-                      {price !== null ? (
+                      {priceInfo ? (
                         <div className="flex items-baseline gap-1.5 min-w-0">
                           <span className="text-lg font-bold text-emerald-700">
-                            {formatCurrency(price, currency)}
+                            {formatCurrency(priceInfo.amount, priceInfo.currency)}
                           </span>
-                          <span className="text-[11px] text-slate-400 font-medium">/ person</span>
+                          <span className="whitespace-nowrap text-[11px] text-slate-400 font-medium">
+                            / {priceInfo.unit}
+                          </span>
                         </div>
                       ) : (
                         <span className="text-sm text-slate-400 italic">Price not set</span>
@@ -621,9 +606,17 @@ export default function ProductsListPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        {extractPrice(product) !== null
-                          ? <span className="text-sm font-semibold text-slate-800">{formatCurrency(extractPrice(product), extractCurrency(product))}</span>
-                          : <span className="text-xs text-slate-400">—</span>}
+                        {(() => {
+                          const info = productPriceInfo(product);
+                          return info
+                            ? (
+                              <span className="whitespace-nowrap text-sm font-semibold text-slate-800">
+                                {formatCurrency(info.amount, info.currency)}
+                                <span className="ml-0.5 text-[11px] font-normal text-slate-400">/ {info.unit}</span>
+                              </span>
+                            )
+                            : <span className="text-xs text-slate-400">—</span>;
+                        })()}
                       </td>
                       <td className="px-4 py-3 text-sm text-slate-700">{product.bookings ?? 0}</td>
                       <td className="px-4 py-3">
