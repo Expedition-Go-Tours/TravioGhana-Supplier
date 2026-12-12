@@ -21,6 +21,39 @@ function byteLength(value) {
 }
 
 /**
+ * What can be told about the link without asking the server.
+ *
+ * A reset token is a JWT with an `exp`, so a truncated link or one left in an
+ * inbox overnight can be rejected on arrival instead of after the visitor has
+ * chosen a password and pressed Save. This is not a validity check: the
+ * signature, the user and single-use are the server's call, and a token that
+ * passes here can still be refused on submit.
+ */
+function readTokenState(token) {
+  if (!token) return "missing";
+
+  const parts = token.split(".");
+  if (parts.length !== 3) return "invalid";
+
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(
+      base64.length + ((4 - (base64.length % 4)) % 4),
+      "="
+    );
+    const payload = JSON.parse(atob(padded));
+
+    if (!payload || typeof payload !== "object") return "invalid";
+    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) {
+      return "expired";
+    }
+    return "ok";
+  } catch {
+    return "invalid";
+  }
+}
+
+/**
  * Choose a new password from the emailed link.
  *
  * The token is read from the query string exactly once. When it is missing or
@@ -30,6 +63,7 @@ function byteLength(value) {
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
   const token = useMemo(() => searchParams.get("token") || "", [searchParams]);
+  const tokenState = useMemo(() => readTokenState(token), [token]);
 
   const [form, setForm] = useState({ password: "", confirm: "" });
   const [showPassword, setShowPassword] = useState(false);
@@ -38,8 +72,11 @@ export default function ResetPasswordPage() {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    document.title = "Choose a new password | Travio Ghana";
-  }, []);
+    document.title =
+      tokenState === "ok"
+        ? "Choose a new password | Travio Ghana"
+        : "Reset link | Travio Ghana";
+  }, [tokenState]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -76,16 +113,37 @@ export default function ResetPasswordPage() {
     }
   };
 
-  if (!token) {
+  if (tokenState !== "ok") {
+    const copy = {
+      missing: {
+        title: "This link is incomplete",
+        subtitle:
+          "Open the reset link from your email again, or request a new one.",
+      },
+      invalid: {
+        title: "This link is not valid",
+        subtitle:
+          "The address was cut short or changed on its way here. Open the link from the email again, or request a new one.",
+      },
+      expired: {
+        title: "This link has expired",
+        subtitle:
+          "Reset links last 15 minutes. Request a new one and use it straight away.",
+      },
+    }[tokenState];
+
     return (
       <AuthShell
         icon={AlertCircle}
         iconTone="amber"
-        title="This link is incomplete"
-        subtitle="Open the reset link from your email again, or request a new one."
+        title={copy.title}
+        subtitle={copy.subtitle}
       >
         <Link to="/forgot-password" className={PRIMARY_LINK}>
           Request a new link
+        </Link>
+        <Link to="/login" className={SECONDARY_LINK}>
+          Back to sign in
         </Link>
       </AuthShell>
     );
@@ -111,7 +169,7 @@ export default function ResetPasswordPage() {
       title="Choose a new password"
       subtitle="Use at least 8 characters. You will sign in with this password from now on."
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <PasswordField
           id="reset-password"
           label="New password"
@@ -174,7 +232,7 @@ function PasswordField({
     <div>
       <label
         htmlFor={id}
-        className="mb-1.5 block text-[13px] font-medium text-slate-700"
+        className="mb-2 block text-[13px] font-medium text-slate-700"
       >
         {label}
       </label>
@@ -191,13 +249,13 @@ function PasswordField({
           onChange={(event) => onChange(event.target.value)}
           autoComplete={autoComplete}
           disabled={disabled}
-          className="w-full rounded-sm border border-slate-200 bg-white py-3 pl-10 pr-11 text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:border-emerald-600 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60"
+          className="w-full rounded-xl border border-slate-200 bg-white py-3.5 pl-10 pr-11 shadow-[0_1px_2px_rgba(15,23,42,0.04)] text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:border-emerald-600 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60"
         />
         <button
           type="button"
           onClick={onToggle}
           aria-label={show ? "Hide password" : "Show password"}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1.5 text-slate-400 transition-colors hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 transition-colors hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40"
         >
           {show ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
@@ -207,11 +265,11 @@ function PasswordField({
 }
 
 const PRIMARY_BUTTON =
-  "flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+  "flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 shadow-sm shadow-slate-900/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
 
 // This one had no focus ring while its sibling button two lines above did.
 const PRIMARY_LINK =
-  "inline-flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/50 focus-visible:ring-offset-2";
+  "inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 shadow-sm shadow-slate-900/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/50 focus-visible:ring-offset-2";
 
 const SECONDARY_LINK =
-  "mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-sm px-4 py-2.5 text-xs font-medium text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40";
+  "mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-xs font-medium text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40";

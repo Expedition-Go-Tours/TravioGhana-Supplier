@@ -4,6 +4,11 @@ import { canAccessSupplierDashboard, getAuthToken } from "@/stores/authStore";
 
 const AUTH_REQUEST_OPTIONS = {
   skipGlobalErrorHandler: true,
+  // Do not replay a sign-in. The interceptor retries network/timeout errors,
+  // which is right for a list fetch and wrong here: a retried POST /auth/login
+  // submits the same wrong password again, spends three seconds before the user
+  // sees anything, and burns the 20-per-15-minute `/auth` budget on one click.
+  skipRetry: true,
 };
 
 async function fetchSupplierStatusPayload(authToken) {
@@ -101,6 +106,23 @@ export async function setAccountPassword(newPassword, currentPassword) {
     AUTH_REQUEST_OPTIONS
   );
   return response.data;
+}
+
+/**
+ * Ask which sign-in step this address needs.
+ *
+ * Returns `{ state }` — `password`, `google_only` or `new`. The server sends no
+ * profile and no token, so this cannot be used to read an account; the only
+ * thing it reveals is which credential the address already has, which the
+ * sign-in flow cannot route without.
+ */
+export async function identifyAccount(email) {
+  const response = await api.post(
+    "/auth/identify",
+    { email },
+    AUTH_REQUEST_OPTIONS
+  );
+  return response.data?.data || response.data;
 }
 
 export async function loginWithEmail(email, password) {

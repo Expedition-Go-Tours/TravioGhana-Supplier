@@ -39,11 +39,23 @@ describe('getSignInErrorMessage', () => {
     expect(message).not.toContain('injected')
   })
 
-  it('keeps server messages for non-401 failures (OAuth, 5xx, network)', () => {
+  it('keeps a server-written 5xx message', () => {
     expect(getSignInErrorMessage(err(500, 'Something broke on our side'))).toBe(
       'Something broke on our side',
     )
-    expect(getSignInErrorMessage({ message: 'Network Error' })).toBe('Network Error')
-    expect(getSignInErrorMessage({})).toBe('Sign in failed. Please try again.')
+  })
+
+  it('never shows the raw axios "Network Error" string', () => {
+    // A request that never left the tab has no response to read, and axios's
+    // own message is the literal "Network Error".
+    expect(
+      getSignInErrorMessage({ code: 'ERR_NETWORK', message: 'Network Error' }),
+    ).toMatch(/cannot reach Travio Ghana/i)
+    expect(getSignInErrorMessage({ message: 'Network Error' })).not.toBe('Network Error')
+    expect(getSignInErrorMessage({})).toBe('Something went wrong. Please try again.')
+  })
+
+  it('asks for a pause instead of repeating a rate limit', () => {
+    expect(getSignInErrorMessage(err(429, 'Too many attempts'))).toMatch(/wait a few minutes/i)
   })
 })

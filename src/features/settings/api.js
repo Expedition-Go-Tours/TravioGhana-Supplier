@@ -142,7 +142,13 @@ export async function directAddTeamMember(data) {
 }
 
 export async function fetchInviteDetails(token) {
-  const response = await api.get(`/suppliers/settings/team/invite/${token}`, { skipGlobalErrorHandler: true });
+  // The invitee has no session yet — that is the whole point of the link. The
+  // auth guard cancels this in the browser before it is sent, so an expired or
+  // revoked invitation rendered as "check your connection".
+  const response = await api.get(`/suppliers/settings/team/invite/${token}`, {
+    skipGlobalErrorHandler: true,
+    skipAuthGuard: true,
+  });
   return response.data?.data || null;
 }
 
@@ -153,21 +159,30 @@ export async function fetchInviteDetails(token) {
  * a forwarded link can never mint an account for a different address.
  */
 export async function registerInvite(token, { name, password }) {
+  // Signed out by definition: the invitation has not minted their account yet.
   const response = await api.post(
     `/suppliers/settings/team/invite/${token}/register`,
     { name, password },
-    { skipGlobalErrorHandler: true },
+    { skipGlobalErrorHandler: true, skipAuthGuard: true },
   );
   return response.data?.data || null;
 }
 
 export async function acceptInvite(token) {
-  const response = await api.post(`/suppliers/settings/team/invite/${token}/accept`, {}, { skipGlobalErrorHandler: true });
+  const response = await api.post(
+    `/suppliers/settings/team/invite/${token}/accept`,
+    {},
+    { skipGlobalErrorHandler: true, skipAuthGuard: true },
+  );
   return response.data?.data || null;
 }
 
 export async function declineInvite(token) {
-  return api.post(`/suppliers/settings/team/invite/${token}/decline`, {}, { skipGlobalErrorHandler: true });
+  return api.post(
+    `/suppliers/settings/team/invite/${token}/decline`,
+    {},
+    { skipGlobalErrorHandler: true, skipAuthGuard: true },
+  );
 }
 
 /** A copyable invite URL for owners who send links over WhatsApp. */

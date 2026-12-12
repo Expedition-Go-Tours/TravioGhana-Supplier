@@ -47,6 +47,21 @@ describe('ForgotPasswordPage', () => {
   });
 });
 
+/**
+ * Reset links are signed JWTs, so the page now rejects a token it can tell is
+ * malformed or expired before rendering a form that cannot succeed. Tests
+ * therefore carry a realistic token rather than the old opaque `tok-1`.
+ */
+const resetToken = (secondsFromNow = 600) => {
+  const part = (value) =>
+    btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return [
+    part({ alg: 'HS256', typ: 'JWT' }),
+    part({ userId: 'user-1', exp: Math.floor(Date.now() / 1000) + secondsFromNow }),
+    'signature',
+  ].join('.');
+};
+
 describe('ResetPasswordPage', () => {
   const errorResponse = (status, message) => {
     const error = new Error(message);
@@ -60,8 +75,25 @@ describe('ResetPasswordPage', () => {
     expect(mocks.resetPasswordWithToken).not.toHaveBeenCalled();
   });
 
+  it('rejects an expired link before asking for a password', async () => {
+    renderWithProviders(<ResetPasswordPage />, {
+      route: `/reset-password?token=${resetToken(-60)}`,
+    });
+
+    expect(await screen.findByText(/this link has expired/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/new password/i)).toBeNull();
+    expect(mocks.resetPasswordWithToken).not.toHaveBeenCalled();
+  });
+
+  it('rejects a link that is not a token at all', async () => {
+    renderWithProviders(<ResetPasswordPage />, { route: '/reset-password?token=bogus' });
+
+    expect(await screen.findByText(/this link is not valid/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/new password/i)).toBeNull();
+  });
+
   it('refuses mismatched passwords without calling the API', async () => {
-    renderWithProviders(<ResetPasswordPage />, { route: '/reset-password?token=tok-1' });
+    renderWithProviders(<ResetPasswordPage />, { route: `/reset-password?token=${resetToken()}` });
 
     await userEvent.type(screen.getByLabelText(/new password/i), 'correct horse');
     await userEvent.type(screen.getByLabelText(/confirm password/i), 'different horse');
@@ -73,20 +105,21 @@ describe('ResetPasswordPage', () => {
 
   it('saves the new password and points at sign-in', async () => {
     mocks.resetPasswordWithToken.mockResolvedValue({ status: 'success' });
-    renderWithProviders(<ResetPasswordPage />, { route: '/reset-password?token=tok-1' });
+    const token = resetToken();
+    renderWithProviders(<ResetPasswordPage />, { route: `/reset-password?token=${token}` });
 
     await userEvent.type(screen.getByLabelText(/new password/i), 'correct horse');
     await userEvent.type(screen.getByLabelText(/confirm password/i), 'correct horse');
     await userEvent.click(screen.getByRole('button', { name: /save new password/i }));
 
-    await waitFor(() => expect(mocks.resetPasswordWithToken).toHaveBeenCalledWith('tok-1', 'correct horse'));
+    await waitFor(() => expect(mocks.resetPasswordWithToken).toHaveBeenCalledWith(token, 'correct horse'));
     expect(await screen.findByRole('heading', { name: /password updated/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /go to sign in/i })).toBeInTheDocument();
   });
 
   it('reports an expired token instead of leaving a dead form', async () => {
     mocks.resetPasswordWithToken.mockRejectedValue(errorResponse(400, 'Invalid or expired reset token'));
-    renderWithProviders(<ResetPasswordPage />, { route: '/reset-password?token=stale' });
+    renderWithProviders(<ResetPasswordPage />, { route: `/reset-password?token=${resetToken()}` });
 
     await userEvent.type(screen.getByLabelText(/new password/i), 'correct horse');
     await userEvent.type(screen.getByLabelText(/confirm password/i), 'correct horse');

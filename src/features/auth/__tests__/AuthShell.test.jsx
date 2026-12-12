@@ -23,6 +23,7 @@ const auth = vi.hoisted(() => ({
   getLoginErrorMessage: vi.fn((err) => err?.message || "Sign in failed."),
   requestPasswordReset: vi.fn(),
   resetPasswordWithToken: vi.fn(),
+  identifyAccount: vi.fn(),
 }));
 
 vi.mock("@/features/auth/hooks/useSupplierLogin", () => ({
@@ -34,6 +35,7 @@ vi.mock("@/features/auth/api", () => ({
   getLoginErrorMessage: auth.getLoginErrorMessage,
   requestPasswordReset: auth.requestPasswordReset,
   resetPasswordWithToken: auth.resetPasswordWithToken,
+  identifyAccount: auth.identifyAccount,
 }));
 
 // The real provider wants a Google client id and injects a script tag; neither
@@ -57,6 +59,8 @@ const page = (route) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // The default route: a known password account. Individual tests override.
+  auth.identifyAccount.mockResolvedValue({ state: "password" });
   auth.hook.mockReturnValue({
     completeLoginWithEmail: vi.fn(),
     completeLoginFromToken: vi.fn(),
@@ -70,7 +74,9 @@ describe("LoginPage", () => {
   it("renders the shared wordmark and the form heading", () => {
     page("/login");
     expect(screen.getByAltText(/travio ghana/i)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Welcome back" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Supplier sign in" }),
+    ).toBeTruthy();
   });
 
   it("announces a failed sign-in and moves focus to it", async () => {
@@ -89,28 +95,97 @@ describe("LoginPage", () => {
     await waitFor(() => expect(alert).toHaveFocus());
   });
 
-  it("marks both fields invalid on an empty submit and focuses the first", async () => {
+  it("asks for the address first, then the password", async () => {
     const user = userEvent.setup();
     page("/login");
 
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.type(screen.getByLabelText(/email address/i), "operator@example.com");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(auth.identifyAccount).toHaveBeenCalledWith("operator@example.com");
+    expect(await screen.findByLabelText(/^password$/i)).toBeTruthy();
+    // The address stays on screen, so nobody types a password into the wrong
+    // account.
+    expect(screen.getByText("operator@example.com")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /change email/i })).toBeTruthy();
+  });
+
+  it("marks the address invalid on an empty submit and focuses it", async () => {
+    const user = userEvent.setup();
+    page("/login");
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
 
     const email = screen.getByLabelText(/email address/i);
-    const password = screen.getByLabelText(/^password$/i);
 
     expect(email.getAttribute("aria-invalid")).toBe("true");
-    expect(password.getAttribute("aria-invalid")).toBe("true");
     expect(email.getAttribute("aria-describedby")).toBe("email-error");
-    expect(password.getAttribute("aria-describedby")).toBe("password-error");
     expect(email).toHaveFocus();
+    expect(auth.identifyAccount).not.toHaveBeenCalled();
     expect(auth.hook().completeLoginWithEmail).not.toHaveBeenCalled();
+  });
+
+  it("marks the password invalid on an empty submit and focuses it", async () => {
+    const user = userEvent.setup();
+    page("/login");
+
+    await user.type(screen.getByLabelText(/email address/i), "operator@example.com");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(await screen.findByRole("button", { name: "Sign in" }));
+
+    const password = screen.getByLabelText(/^password$/i);
+
+    expect(password.getAttribute("aria-invalid")).toBe("true");
+    expect(password.getAttribute("aria-describedby")).toBe("password-error");
+    expect(password).toHaveFocus();
+    expect(auth.hook().completeLoginWithEmail).not.toHaveBeenCalled();
+  });
+
+  it("sends a password account to the password step, not to Google", async () => {
+    const user = userEvent.setup();
+    page("/login");
+
+    await user.type(screen.getByLabelText(/email address/i), "operator@example.com");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByLabelText(/^password$/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /sign in with google/i })).toBeTruthy();
+  });
+
+  it("gives a Google-only account the Google button instead of a password box", async () => {
+    auth.identifyAccount.mockResolvedValue({ state: "google_only" });
+    const user = userEvent.setup();
+    page("/login");
+
+    await user.type(screen.getByLabelText(/email address/i), "operator@example.com");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(
+      await screen.findByRole("button", { name: /continue with google/i }),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText(/^password$/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
+  });
+
+  it("says plainly when the address has no account", async () => {
+    auth.identifyAccount.mockResolvedValue({ state: "new" });
+    const user = userEvent.setup();
+    page("/login");
+
+    await user.type(screen.getByLabelText(/email address/i), "nobody@example.com");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /could not find an account for that email address/i,
+    );
+    expect(screen.queryByLabelText(/^password$/i)).toBeNull();
   });
 
   it("clears a field error as soon as the field is edited", async () => {
     const user = userEvent.setup();
     page("/login");
 
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByText("Enter your email address.")).toBeTruthy();
 
     await user.type(screen.getByLabelText(/email address/i), "a");
@@ -126,29 +201,38 @@ describe("LoginPage", () => {
     page("/login");
 
     await user.type(screen.getByLabelText(/email address/i), "not-an-email");
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(screen.getByText("Enter a valid email address.")).toBeTruthy();
+    expect(auth.identifyAccount).not.toHaveBeenCalled();
     expect(auth.hook().completeLoginWithEmail).not.toHaveBeenCalled();
   });
 
-  it("gives inputs a green focus border and buttons a visible ring", () => {
+  it("gives inputs a green focus border and buttons a visible ring", async () => {
+    const user = userEvent.setup();
     page("/login");
 
     const email = screen.getByLabelText(/email address/i);
-    const password = screen.getByLabelText(/^password$/i);
-    const submit = screen.getByRole("button", { name: "Sign in" });
+    const next = screen.getByRole("button", { name: "Continue" });
     const google = screen.getByRole("button", { name: /sign in with google/i });
 
     // Inputs show focus with a green border, not a glow ring.
     expect(email.className).toContain("focus:border-emerald-600");
-    expect(password.className).toContain("focus:border-emerald-600");
     expect(email.className).not.toContain("focus-visible:ring");
-    expect(password.className).not.toContain("focus-visible:ring");
 
     // Buttons keep a ring for keyboard users.
-    expect(submit.className).toContain("focus-visible:ring");
+    expect(next.className).toContain("focus-visible:ring");
     expect(google.className).toContain("focus-visible:ring");
+
+    await user.type(email, "operator@example.com");
+    await user.click(next);
+
+    const password = await screen.findByLabelText(/^password$/i);
+    const submit = screen.getByRole("button", { name: "Sign in" });
+
+    expect(password.className).toContain("focus:border-emerald-600");
+    expect(password.className).not.toContain("focus-visible:ring");
+    expect(submit.className).toContain("focus-visible:ring");
   });
 });
 

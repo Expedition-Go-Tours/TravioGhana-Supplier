@@ -23,14 +23,40 @@ export function getSignInErrorMessage(error) {
   const status = error?.response?.status
   const serverMessage = error?.response?.data?.message
 
+  // Axios has no response to read when the request never left the tab. Its
+  // own `message` is the literal string "Network Error", which is not a
+  // sentence a supplier should be shown.
+  if (!error?.response) {
+    if (
+      error?.code === "ERR_NETWORK" ||
+      error?.code === "ECONNABORTED" ||
+      /network|timeout/i.test(error?.message || "")
+    ) {
+      return "We cannot reach Travio Ghana right now. Check your connection and try again."
+    }
+    return "Something went wrong. Please try again."
+  }
+
+  if (status === 429) {
+    return "Too many attempts. Wait a few minutes, then try again."
+  }
+
   if (status === 401) {
     return (serverMessage && SAFE_SIGN_IN_MESSAGES[serverMessage]) || "Email or password is incorrect."
+  }
+
+  // A 5xx from the API is our problem, not the supplier's password. Prefer the
+  // sentence the server wrote; fall back to ours when it sent none.
+  if (status >= 500) {
+    return (
+      serverMessage ||
+      "Travio Ghana is having trouble right now. Try again in a moment."
+    )
   }
 
   return (
     serverMessage ||
     error?.response?.data?.error ||
-    error?.message ||
     "Sign in failed. Please try again."
   )
 }

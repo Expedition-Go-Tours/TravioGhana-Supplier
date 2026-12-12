@@ -4,7 +4,6 @@ import {
   loginWithEmail,
   fetchCurrentUser,
   loadSupplierProfile,
-  getLoginErrorMessage,
 } from "@/features/auth/api";
 import { getSignInErrorMessage } from "@/features/auth/signInErrors";
 import { useAuthStore, canAccessSupplierDashboard } from "@/stores/authStore";
@@ -130,7 +129,7 @@ export function useSupplierLogin() {
 
         return { user, supplierProfile };
       } catch (err) {
-        const message = getLoginErrorMessage(err);
+        const message = getSignInErrorMessage(err);
         setError(message);
         throw err;
       } finally {

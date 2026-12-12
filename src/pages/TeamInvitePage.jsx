@@ -142,6 +142,13 @@ export default function TeamInvitePage() {
   const [form, setForm] = useState({ name: "", password: "", confirm: "" });
   const finished = useRef(false);
 
+  // The invitee arrives from an email and is usually not signed in. Leaving the
+  // tab titled with the dashboard made "invitation expired" indistinguishable
+  // from the app itself.
+  useEffect(() => {
+    document.title = "Team invitation | Travio Ghana Supplier";
+  }, []);
+
   const loadInvite = useCallback(async () => {
     if (!token) {
       setProblem({

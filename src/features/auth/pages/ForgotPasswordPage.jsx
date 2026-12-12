@@ -92,11 +92,11 @@ export default function ForgotPasswordPage() {
       title="Reset your password"
       subtitle="Enter the email address for your account and we will send a link to choose a new password."
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <div>
           <label
             htmlFor="reset-email"
-            className="mb-1.5 block text-[13px] font-medium text-slate-700"
+            className="mb-2 block text-[13px] font-medium text-slate-700"
           >
             Email address
           </label>
@@ -154,10 +154,10 @@ export default function ForgotPasswordPage() {
 }
 
 const INPUT_CLASS =
-  "w-full rounded-sm border bg-white py-3 pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60";
+  "w-full rounded-xl border bg-white py-3.5 pl-10 pr-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-60";
 
 const PRIMARY_BUTTON =
-  "flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+  "flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 shadow-sm shadow-slate-900/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
 
 const SECONDARY_LINK =
-  "mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-sm px-4 py-2.5 text-xs font-medium text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40";
+  "mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-xs font-medium text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40";
