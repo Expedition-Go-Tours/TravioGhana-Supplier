@@ -95,6 +95,19 @@ export default function Step10Photos() {
         setPhotoUrl(id, urls[0])
         trackUploadedUrl(urls[0])
         if (!coverPhoto) setCoverPhoto(urls[0])
+        const meta = res.data?.data?.photoMeta?.[0]
+        if (meta && (meta.width > 0 || meta.problem)) {
+          setPhotoSizes((prev) => ({
+            ...prev,
+            [id]: {
+              width: meta.width || prev[id]?.width || 0,
+              height: meta.height || prev[id]?.height || 0,
+              lowRes: !!meta.lowRes,
+              problem: meta.problem || null,
+              reason: meta.reason || null,
+            },
+          }))
+        }
       }
     } catch (err) {
       setUploadErrors((prev) => ({ ...prev, [id]: err.response?.data?.message || 'Upload failed' }))
@@ -124,7 +137,13 @@ export default function Step10Photos() {
         const id = safeId()
         setPhotoSizes((prev) => ({
           ...prev,
-          [id]: { width: check.width, height: check.height, lowRes: check.lowRes },
+          [id]: {
+            width: check.width,
+            height: check.height,
+            lowRes: check.lowRes,
+            problem: check.problem || null,
+            reason: check.reason || null,
+          },
         }))
         addPhoto(id, file)
         uploadFile(id, file)
@@ -334,7 +353,7 @@ export default function Step10Photos() {
             <span className="text-sm text-slate-500">or drag photos here</span>
           </div>
           <p className="text-xs text-slate-400">
-            JPG, PNG, WebP or AVIF &bull; Landscape, at least {MIN_PHOTO_WIDTH}px wide &bull; Max 7MB each &bull; Minimum {MIN_PHOTOS} photos
+            JPG, PNG, WebP or AVIF &bull; Recommended: landscape, at least {MIN_PHOTO_WIDTH}px wide (optional — flagged if not) &bull; Max 7MB each &bull; Minimum {MIN_PHOTOS} photos
           </p>
         </div>
 
@@ -382,6 +401,15 @@ export default function Step10Photos() {
             const isPending = !isUploaded && !isUploading && !error && !!pendingFiles[photo.id]
             const isSelected = selectedIds.has(photo.id)
             const auditIssue = photo.url ? findPhotoIssue(issueIndex, photo.url) : null
+            const localSize = photoSizes[photo.id]
+            const localIssue =
+              !auditIssue && localSize?.problem && localSize.problem !== 'soft-on-desktop'
+                ? {
+                    problem: localSize.problem,
+                    width: localSize.width,
+                    height: localSize.height,
+                  }
+                : null
 
             return (
               <div
@@ -429,9 +457,9 @@ export default function Step10Photos() {
                   </span>
                 )}
 
-                {auditIssue ? (
+                {auditIssue || localIssue ? (
                   <PhotoIssuePill
-                    issue={auditIssue}
+                    issue={auditIssue || localIssue}
                     imageSrc={src}
                     onRemove={() => handleRemove(i)}
                     className="absolute bottom-2 right-2 z-10"
@@ -553,8 +581,8 @@ export default function Step10Photos() {
                     <span className="text-sm font-bold text-emerald-700">Do</span>
                   </div>
                   <ul className="text-sm text-slate-600 space-y-1 list-disc pl-4">
-                    <li>Landscape photos</li>
-                    <li>Minimum of 1280 pixels wide</li>
+                    <li>Landscape photos (recommended — flagged if not)</li>
+                    <li>At least 1280 pixels wide (recommended — flagged if not)</li>
                     <li>JPG, JPEG, PNG, WebP, or AVIF file types</li>
                     <li>7MB maximum file size</li>
                   </ul>

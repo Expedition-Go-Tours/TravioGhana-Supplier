@@ -56,30 +56,44 @@ export async function checkPhoto(file) {
   try {
     size = await readPhotoSize(file)
   } catch {
-    return { ok: false, width: 0, height: 0, reason: 'This file could not be read as an image.' }
+    return { ok: false, problem: 'unreadable', width: 0, height: 0, reason: 'This file could not be read as an image.' }
   }
 
   const { width, height } = size
+  const lowRes = width < IDEAL_PHOTO_WIDTH
 
+  // Quality rules are advisory flags shown as a badge on the tile — a
+  // portrait or below-1280px image is still added and uploaded.
   if (height > width) {
     return {
-      ok: false,
+      ok: true,
+      problem: 'portrait',
       width,
       height,
-      reason: `Portrait isn't supported (${width}×${height}). Use a landscape photo.`,
+      lowRes,
+      reason: `Portrait (${width}×${height}) — landscape is recommended.`,
     }
   }
 
   if (width < MIN_PHOTO_WIDTH) {
     return {
-      ok: false,
+      ok: true,
+      problem: 'too-small',
       width,
       height,
-      reason: `Too small (${width}×${height}). Use a photo at least ${MIN_PHOTO_WIDTH}px wide.`,
+      lowRes: true,
+      reason: `Below ${MIN_PHOTO_WIDTH}px wide (${width}×${height}) — a wider photo is recommended.`,
     }
   }
 
-  return { ok: true, width, height, lowRes: width < IDEAL_PHOTO_WIDTH }
+  return {
+    ok: true,
+    problem: lowRes ? 'soft-on-desktop' : null,
+    width,
+    height,
+    lowRes,
+    reason: null,
+  }
 }
 
 /** The message for a file the dropzone itself refused (size or type). */

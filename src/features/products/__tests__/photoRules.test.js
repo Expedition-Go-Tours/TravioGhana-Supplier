@@ -30,29 +30,31 @@ describe('checkPhoto', () => {
     expect(verdict.lowRes).toBe(true)
   })
 
-  it('rejects a portrait photo before it is uploaded', async () => {
+  it('accepts a portrait photo but flags it instead of blocking upload', async () => {
     stubBitmap(645, 799)
     const verdict = await checkPhoto(new File(['x'], 'a.jpg', { type: 'image/jpeg' }))
 
-    expect(verdict.ok).toBe(false)
+    expect(verdict.ok).toBe(true)
+    expect(verdict.problem).toBe('portrait')
     expect(verdict.reason).toMatch(/portrait/i)
     expect(verdict.reason).toContain('645×799')
   })
 
-  it('rejects a landscape photo narrower than the floor', async () => {
+  it('accepts a landscape photo narrower than the floor with a small flag', async () => {
     stubBitmap(1210, 680)
     const verdict = await checkPhoto(new File(['x'], 'a.jpg', { type: 'image/jpeg' }))
 
-    expect(verdict.ok).toBe(false)
-    expect(verdict.reason).toMatch(/too small/i)
+    expect(verdict.ok).toBe(true)
+    expect(verdict.problem).toBe('too-small')
     expect(verdict.reason).toContain(String(MIN_PHOTO_WIDTH))
   })
 
-  it('rejects a square photo below the floor', async () => {
+  it('accepts a square photo below the floor with a small flag', async () => {
     stubBitmap(755, 755)
     const verdict = await checkPhoto(new File(['x'], 'a.jpg', { type: 'image/jpeg' }))
 
-    expect(verdict.ok).toBe(false)
+    expect(verdict.ok).toBe(true)
+    expect(verdict.problem).toBe('too-small')
   })
 
   it('rejects a file it cannot decode instead of uploading it blindly', async () => {
