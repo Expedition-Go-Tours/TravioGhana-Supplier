@@ -132,6 +132,47 @@ describe("booking attention", () => {
     );
     expect(screen.queryByRole("button", { name: /payment link/i })).toBeNull();
   });
+
+  it("keeps a healthy pending payment informational and refreshable without link actions", () => {
+    const onRefresh = vi.fn();
+    render(
+      <BookingAttentionPanel
+        attention={{
+          ...attention({
+            level: "INFO",
+            code: null,
+            reasonCode: "PAYMENT_NOT_CONFIRMED",
+            title: "Payment unconfirmed",
+            message: "This reservation is held but payment has not been collected yet.",
+            nextStep: "The saved card will be charged automatically before the activity.",
+            deadlineAt: "2026-12-23T22:00:00.000Z",
+            actions: [],
+            link: {
+              ...attention().link,
+              state: "NONE",
+              canSend: false,
+              canResend: false,
+              canRegenerate: false,
+              canSendInChat: false,
+            },
+          }),
+          payment: {
+            ...attention().payment,
+            failureReason: null,
+            failureCode: null,
+          },
+        }}
+        onAction={vi.fn()}
+        onRefresh={onRefresh}
+      />,
+    );
+
+    expect(screen.getByText(/saved card will be charged automatically/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Send payment link/i })).toBeNull();
+    expect(screen.queryByText("Not emailed")).toBeNull();
+    expect(screen.queryByText("Send until")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Refresh$/ })).toBeInTheDocument();
+  });
 });
 
 /**

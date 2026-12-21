@@ -216,6 +216,10 @@ export default function BookingAttentionPanel({
   const actions = Array.isArray(attention.actions) ? attention.actions : [];
   const hasActions = actions.length > 0;
   const canChat = Boolean(attention.link?.canSendInChat);
+  // A healthy pay-later booking has no live link and no supplier action. Hide
+  // the link metadata so "Not emailed" / "Send until" do not imply that the
+  // supplier is supposed to create or send a link.
+  const showLinkMeta = (linkState !== "NONE" && linkState !== "WINDOW_CLOSED") || hasActions;
 
   const run = async (actionCode) => {
     if (!onAction) return;
@@ -294,15 +298,17 @@ export default function BookingAttentionPanel({
             </span>
           )}
         </MetaRow>
-        <MetaRow label="Secure link">
-          <span className={cn("font-semibold", emailMeta.tone)}>{emailMeta.label}</span>
-          {attention.link?.lastEmailedAt && (
-            <span className="block text-[11px] text-slate-500">
-              {formatDateTime(attention.link.lastEmailedAt)}
-            </span>
-          )}
-        </MetaRow>
-        {attention.deadlineAt && (
+        {showLinkMeta && (
+          <MetaRow label="Secure link">
+            <span className={cn("font-semibold", emailMeta.tone)}>{emailMeta.label}</span>
+            {attention.link?.lastEmailedAt && (
+              <span className="block text-[11px] text-slate-500">
+                {formatDateTime(attention.link.lastEmailedAt)}
+              </span>
+            )}
+          </MetaRow>
+        )}
+        {showLinkMeta && attention.deadlineAt && (
           <MetaRow label="Send until">
             {formatDateTime(attention.deadlineAt)}
           </MetaRow>
@@ -365,9 +371,9 @@ export default function BookingAttentionPanel({
         </p>
       )}
 
-      {hasActions && onAction && (
+      {(hasActions || onRefresh) && (
         <div className="mt-3">
-          {canChat && (
+          {hasActions && onAction && canChat && (
             <label className="mb-2 inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
               <input
                 type="checkbox"
@@ -381,7 +387,7 @@ export default function BookingAttentionPanel({
             </label>
           )}
 
-          {confirmRegenerate ? (
+          {hasActions && onAction && confirmRegenerate ? (
             <div className="rounded-lg border border-amber-300 bg-white p-2.5">
               <p className="text-xs font-medium text-slate-800">
                 Replace the current secure link? The old link stops working immediately.
@@ -408,7 +414,7 @@ export default function BookingAttentionPanel({
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              {actions.map((a) => (
+              {hasActions && onAction && actions.map((a) => (
                 <ActionButton
                   key={a.code}
                   action={a.code}
