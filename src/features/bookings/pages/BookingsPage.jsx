@@ -815,8 +815,8 @@ export default function BookingsPage() {
             />
             <input
               type="search"
-              aria-label="Search bookings by traveller, customer, reference or tour"
-              placeholder="Search traveller, customer, reference or tour…"
+              aria-label="Search bookings by traveller, customer, reference, tour, phone or payment status"
+              placeholder="Search traveller, customer, reference, tour or pay later…"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-400 transition-colors focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 sm:text-sm"

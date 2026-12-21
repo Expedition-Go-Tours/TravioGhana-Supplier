@@ -8,7 +8,8 @@ import { formatTravelDate } from "@/lib/utils";
  * data comes from the same server-side booking search the Bookings page uses
  * (`GET /bookings/supplier/bookings?search=`), which matches the reference,
  * the account name and email, the LEAD TRAVELLER'S name and email, the guest
- * identity on a supplier-created reservation, and the tour title.
+ * identity on a supplier-created reservation, the tour title, normalised phone
+ * numbers, and pay-later card wording such as "pay later".
  *
  * Three honesty rules:
  *
