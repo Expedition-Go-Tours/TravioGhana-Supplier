@@ -145,6 +145,33 @@ describe('finding a customer in bookings', () => {
   });
 });
 
+describe('message action permission', () => {
+  it('hides the message shortcut without chat.view but keeps the booking row', async () => {
+    hasPermission.mockImplementation((key) => key !== 'chat.view');
+
+    renderPalette();
+    await openAndType('Kwame');
+
+    await waitFor(() => {
+      expect(screen.getByText('Customers')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /message kwame mensah/i })).toBeNull();
+    expect(screen.getByText(/kwame@example\.com/)).toBeInTheDocument();
+  });
+
+  it('hides the message shortcut without chat.respond', async () => {
+    hasPermission.mockImplementation((key) => key !== 'chat.respond');
+
+    renderPalette();
+    await openAndType('Kwame');
+
+    await waitFor(() => {
+      expect(screen.getByText('Customers')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /message kwame mensah/i })).toBeNull();
+  });
+});
+
 describe('who may see customers', () => {
   it('asks for no customer data without bookings.view', async () => {
     hasPermission.mockImplementation((key) => key !== 'bookings.view');

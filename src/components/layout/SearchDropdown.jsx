@@ -163,6 +163,11 @@ export default function SearchDropdown() {
   // gated by. A support member without it gets no customer section at all:
   // the palette must not leak people the sidebar's pages would refuse.
   const canSearchCustomers = hasPermission("bookings.view") && Boolean(getAuthToken());
+  // Searching customers follows bookings visibility, but the message shortcut
+  // opens /chat, which also needs chat.view and chat.respond.
+  const canMessageCustomers = canSearchCustomers
+    && hasPermission("chat.view")
+    && hasPermission("chat.respond");
 
   // Bookings are searched server-side (there can be thousands), debounced so
   // typing a name is one request rather than one per keystroke. Every setState
@@ -531,15 +536,17 @@ export default function SearchDropdown() {
                               </span>
                               <Users className="h-3.5 w-3.5 shrink-0 opacity-60" />
                             </button>
-                            <button
-                              type="button"
-                              aria-label={`Message ${item.label}`}
-                              title="Message customer"
-                              onClick={() => goToChat(item)}
-                              className="shrink-0 rounded-lg p-2 text-[#94a3a3] transition-colors hover:bg-[#f8fafc] hover:text-emerald-700"
-                            >
-                              <MessageCircle className="h-4 w-4" />
-                            </button>
+                            {canMessageCustomers && (
+                              <button
+                                type="button"
+                                aria-label={`Message ${item.label}`}
+                                title="Message customer"
+                                onClick={() => goToChat(item)}
+                                className="shrink-0 rounded-lg p-2 text-[#94a3a3] transition-colors hover:bg-[#f8fafc] hover:text-emerald-700"
+                              >
+                                <MessageCircle className="h-4 w-4" />
+                              </button>
+                            )}
                           </div>
                         ) : (
                         <button

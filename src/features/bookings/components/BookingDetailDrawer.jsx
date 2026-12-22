@@ -28,6 +28,7 @@ import DatePicker from "@/components/forms/DatePicker";
 import AmPmTimePicker from "@/components/shared/AmPmTimePicker";
 import { BOOKING_STATUSES } from "@/lib/constants";
 import { TeamRoleContext } from "@/contexts/teamRoleContext";
+import { DENIED_ACTION_REASON } from "@/config/pageAccess";
 import {
   formatCurrency,
   formatDate,
@@ -510,6 +511,11 @@ export default function BookingDetailDrawer({
     || teamRole.hasPermission?.("bookings.revenue.view") !== false
     || teamRole.hasPermission?.("earnings.view") !== false;
   const canManage = !teamRole || teamRole.hasPermission?.("bookings.manage") !== false;
+  // Messaging needs both the inbox key and the reply key; editors and finance
+  // members manage bookings/money but are intentionally kept out of chat.
+  const canMessageCustomer = !teamRole
+    || (teamRole.hasPermission?.("chat.view") !== false
+      && teamRole.hasPermission?.("chat.respond") !== false);
   // The API sends a dash when there is no separate booker, and repeating the
   // lead traveler's own name as "Booked by" says nothing.
   const leadName = (booking?.leadTravelerName || "").trim();
@@ -910,13 +916,16 @@ export default function BookingDetailDrawer({
                     <Fact label="Booked by">{bookerName}</Fact>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onMessageCustomer?.(booking)}
-                  className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-                >
-                  <MessageCircle size={14} /> Message customer
-                </button>
+                <span className="mt-3 inline-flex" title={canMessageCustomer ? undefined : DENIED_ACTION_REASON}>
+                  <button
+                    type="button"
+                    disabled={!canMessageCustomer}
+                    onClick={() => onMessageCustomer?.(booking)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white"
+                  >
+                    <MessageCircle size={14} /> Message customer
+                  </button>
+                </span>
               </Section>
 
               <Section title="Payment" icon={CreditCard}>

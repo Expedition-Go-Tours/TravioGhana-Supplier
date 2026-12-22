@@ -43,9 +43,13 @@ export default function CustomerDetailsPanel({ conversation, currentUserId, onCl
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const otherParticipant = conversation?.participants?.find(
-    (p) => p.userId !== currentUserId
-  )?.user;
+  // The backend stamps which participant is the customer. A team member's own
+  // id is not in the participant list (the thread belongs to the supplier
+  // account), so "not me" would pick the supplier owner as the customer.
+  const customerParticipant = conversation?.customerUserId
+    ? conversation.participants?.find((p) => p.userId === conversation.customerUserId)
+    : conversation?.participants?.find((p) => p.userId !== currentUserId);
+  const otherParticipant = customerParticipant?.user;
   const customerId = otherParticipant?.id;
   const cu = otherParticipant || {};
 

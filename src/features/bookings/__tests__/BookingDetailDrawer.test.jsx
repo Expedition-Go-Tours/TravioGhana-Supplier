@@ -60,6 +60,7 @@ vi.mock('@/components/shared/AmPmTimePicker', () => ({
   ),
 }));
 
+import { TeamRoleContext } from '@/contexts/teamRoleContext';
 import BookingDetailDrawer from '../components/BookingDetailDrawer';
 import { mapBookingRow } from '../api';
 
@@ -539,5 +540,46 @@ describe('same-day customer cancellation request', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^decline$/i }));
 
     await waitFor(() => expect(decideCustomerCancellation).toHaveBeenCalledWith('b-1', 'DECLINE', undefined));
+  });
+});
+
+
+describe('customer messaging permission', () => {
+  function renderWithRole(permissions, props = {}) {
+    return render(
+      <TeamRoleContext.Provider
+        value={{ isOwner: false, hasPermission: (key) => permissions.includes(key) }}
+      >
+        <BookingDetailDrawer
+          bookingId="b-1"
+          onClose={props.onClose || noop}
+          onMessageCustomer={props.onMessageCustomer || noop}
+          onStatusUpdate={props.onStatusUpdate || noop}
+          isUpdating={false}
+        />
+      </TeamRoleContext.Provider>,
+    );
+  }
+
+  it('disables Message customer with a reason for a role without chat access', async () => {
+    fetchBookingDetail.mockResolvedValue(mapBookingRow(rawBooking()));
+
+    renderWithRole(['bookings.view', 'bookings.manage']);
+
+    const button = await screen.findByRole('button', { name: /message customer/i });
+    expect(button).toBeDisabled();
+    expect(button.parentElement?.getAttribute('title')).toMatch(/Ask the business owner/i);
+  });
+
+  it('calls onMessageCustomer when the role can view and reply to chat', async () => {
+    fetchBookingDetail.mockResolvedValue(mapBookingRow(rawBooking()));
+    const onMessageCustomer = vi.fn();
+
+    renderWithRole(['bookings.view', 'chat.view', 'chat.respond'], { onMessageCustomer });
+
+    const button = await screen.findByRole('button', { name: /message customer/i });
+    expect(button).toBeEnabled();
+    await userEvent.click(button);
+    expect(onMessageCustomer).toHaveBeenCalledTimes(1);
   });
 });

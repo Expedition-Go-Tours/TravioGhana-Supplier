@@ -21,6 +21,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { BOOKING_STATUSES } from "@/lib/constants";
 import { TeamRoleContext } from "@/contexts/teamRoleContext";
+import { DENIED_ACTION_REASON } from "@/config/pageAccess";
 import { formatCurrency, formatDate, formatTravelDate, formatTime, cn } from "@/lib/utils";
 import OptimizedImage from "@/components/shared/OptimizedImage";
 import {
@@ -223,6 +224,11 @@ export default function BookingCard({
   const canSeeRevenue = !teamRole
     || teamRole.hasPermission?.("bookings.revenue.view") !== false
     || teamRole.hasPermission?.("earnings.view") !== false;
+  // Messaging needs both the inbox key and the reply key; editors and finance
+  // members manage bookings/money but are intentionally kept out of chat.
+  const canMessageCustomer = !teamRole
+    || (teamRole.hasPermission?.("chat.view") !== false
+      && teamRole.hasPermission?.("chat.respond") !== false);
   // The API sends a dash when there is no separate booker; "Booked by —" is
   // noise, and repeating the lead traveler's own name says nothing.
   const leadName = (booking.leadTravelerName || "").trim();
@@ -912,15 +918,19 @@ export default function BookingCard({
                   </button>
                 ))}
                 <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex sm:items-center">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onMessageCustomer(booking);
-                    }}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 sm:px-4 sm:py-2 sm:text-sm"
-                  >
-                    <MessageCircle size={13} /> Message customer
-                  </button>
+                  <span className="flex" title={canMessageCustomer ? undefined : DENIED_ACTION_REASON}>
+                    <button
+                      type="button"
+                      disabled={!canMessageCustomer}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onMessageCustomer(booking);
+                      }}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white disabled:hover:text-slate-600 sm:px-4 sm:py-2 sm:text-sm"
+                    >
+                      <MessageCircle size={13} /> Message customer
+                    </button>
+                  </span>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
