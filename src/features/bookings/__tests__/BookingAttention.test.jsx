@@ -73,6 +73,28 @@ describe("booking attention", () => {
     expect(screen.queryByText(/paid in full/i)).toBeNull();
   });
 
+  it("shows the exact decline reason and code for a declined card", () => {
+    render(
+      <BookingAttentionPanel
+        attention={attention({
+          reasonCode: "CARD_DECLINED",
+          payment: {
+            ...attention().payment,
+            failureReason: "Your card has insufficient funds. (decline code: insufficient_funds)",
+            failureCode: "CARD_DECLINED",
+            declineCode: "insufficient_funds",
+          },
+        })}
+        onAction={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText(/Card decline reason/i)).toBeInTheDocument();
+    expect(screen.getByText(/Your card has insufficient funds/i)).toBeInTheDocument();
+    expect(screen.getByText(/failure: CARD_DECLINED/i)).toBeInTheDocument();
+    expect(screen.getByText(/decline: insufficient_funds/i)).toBeInTheDocument();
+  });
+
   it("requires confirmation before replacing a live link", async () => {
     const user = userEvent.setup();
     const onAction = vi.fn().mockResolvedValue({});

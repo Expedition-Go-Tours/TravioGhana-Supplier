@@ -365,10 +365,31 @@ export default function BookingAttentionPanel({
         </p>
       )}
 
-      {attention.payment?.failureReason && (
-        <p className="mt-2.5 text-[11px] text-slate-600">
-          {attention.payment.failureReason}
-        </p>
+      {(attention.payment?.failureReason || attention.payment?.declineCode) && (
+        <div
+          className="mt-2.5 rounded-lg border border-amber-200 bg-white/70 px-2.5 py-2"
+          role="status"
+          aria-label="Card decline reason"
+        >
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">
+            Card decline reason
+          </p>
+          {attention.payment?.failureReason && (
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-800">
+              {attention.payment.failureReason}
+            </p>
+          )}
+          {(attention.payment?.failureCode || attention.payment?.declineCode) && (
+            <p className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] font-mono text-slate-600">
+              {attention.payment?.failureCode && (
+                <span>failure: {attention.payment.failureCode}</span>
+              )}
+              {attention.payment?.declineCode && (
+                <span>decline: {attention.payment.declineCode}</span>
+              )}
+            </p>
+          )}
+        </div>
       )}
 
       {(hasActions || onRefresh) && (

@@ -72,6 +72,7 @@ export function mapBookingRow(booking) {
     // it never derives "action needed" from paymentStatus alone.
     attention: booking.attention || null,
     paymentFailureCode: booking.paymentFailureCode || null,
+    paymentDeclineCode: booking.paymentDeclineCode || null,
     recoveryEmailCount: booking.recoveryEmailCount ?? null,
     supplierNotes: booking.supplierNotes || "",
     specialRequests: booking.specialRequests || "",
