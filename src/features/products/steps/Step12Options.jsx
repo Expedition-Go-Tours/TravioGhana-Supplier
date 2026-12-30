@@ -336,6 +336,25 @@ function OptionEditorScreen({ option, index, updateOption, onBack, onRemove, err
           {titleError && <span className="text-[13px] text-red-600 font-medium mt-1 flex items-center gap-1">{titleError[0]}</span>}
         </div>
 
+        <div className="mb-6" data-field={`options.${index}.description`}>
+          <label className="block text-sm font-semibold text-slate-800 mb-1">
+            Option description <span className="font-normal text-slate-400">(optional)</span>
+          </label>
+          <p className="text-xs text-slate-500 mb-2 leading-relaxed">
+            Shown to customers on the option card at checkout to explain what makes this option different.
+          </p>
+          <textarea
+            className="w-full min-h-[84px] rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm transition-all focus-ring resize-y"
+            value={option.description ?? ''}
+            onChange={(e) => updateOption(index, { description: e.target.value })}
+            maxLength={300}
+            placeholder="e.g. Includes hotel pickup, a local guide and refreshments."
+          />
+          <div className="mt-1 text-right text-xs text-slate-400">
+            {(option.description ?? '').length} / 300
+          </div>
+        </div>
+
         <hr className="border-slate-100 mb-6" />
 
         <div className="mb-6" data-field={`options.${index}.refCode`}>
@@ -392,6 +411,55 @@ function OptionEditorScreen({ option, index, updateOption, onBack, onRemove, err
               onChange={(v) => updateOption(index, { skipTheLine: v })}
             />
           )}
+        </div>
+
+        <hr className="border-slate-100 mb-6" />
+
+        <div className="mb-6" data-field={`options.${index}.features`}>
+          <label className="block text-sm font-semibold text-slate-800 mb-1">
+            Option features
+          </label>
+          <p className="text-xs text-slate-500 mb-3 leading-relaxed">
+            These badges appear on the option card in the app and storefront.
+          </p>
+          <div className="space-y-3">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!option.audioGuide}
+                onChange={(e) => updateOption(index, { audioGuide: e.target.checked })}
+                className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span className="text-sm text-slate-700">Audio guide included</span>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!option.infoBooklet}
+                onChange={(e) => updateOption(index, { infoBooklet: e.target.checked })}
+                className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span className="text-sm text-slate-700">Information booklet included</span>
+            </label>
+            <div className="flex items-center gap-3">
+              <label htmlFor={`option-max-group-${index}`} className="text-sm text-slate-700">
+                Max group size
+              </label>
+              <input
+                id={`option-max-group-${index}`}
+                type="number"
+                min={1}
+                max={500}
+                value={option.maxGroupSize ?? ''}
+                onChange={(e) => updateOption(index, {
+                  maxGroupSize: e.target.value === '' ? null : Math.max(1, parseInt(e.target.value, 10) || 1),
+                })}
+                placeholder="No limit"
+                className="h-9 w-28 rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+              />
+              <span className="text-xs text-slate-400">Informational</span>
+            </div>
+          </div>
         </div>
 
         <hr className="border-slate-100 mb-6" />

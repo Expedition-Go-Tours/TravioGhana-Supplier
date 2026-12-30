@@ -926,8 +926,7 @@ function CapacityStep({ errors = {}, onTouch }) {
 
 function PerGroupPriceStep({ errors = {}, onTouch }) {
   const {
-    groupSizes, additionalPersonsEnabled, additionalPersonPrice,
-    setField, addGroupSize, updateGroupSize, removeGroupSize,
+    groupSizes, addGroupSize, updateGroupSize, removeGroupSize,
   } = useProductBuilderStore()
 
   const commission = 0.15
@@ -1036,29 +1035,23 @@ function PerGroupPriceStep({ errors = {}, onTouch }) {
         Additional group size
       </button>
 
-      {/* Additional persons */}
-      <div className="border border-slate-200 rounded-lg p-4">
-        <label className="flex items-center gap-3 cursor-pointer">
+      {/* Additional persons: stored in the option blob for future pricing
+          support, but the booking engine does not charge them yet. Keep the
+          control disabled so suppliers cannot configure a price the customer
+          would never be charged. */}
+      <div className="border border-slate-200 rounded-lg p-4 bg-slate-50/60">
+        <label className="flex items-center gap-3 cursor-not-allowed opacity-70">
           <input
             type="checkbox"
-            checked={additionalPersonsEnabled}
-            onChange={(e) => setField('additionalPersonsEnabled', e.target.checked)}
-            className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            checked={false}
+            disabled
+            className="w-4 h-4 rounded border-slate-300 text-emerald-600"
           />
           <span className="text-sm font-bold text-slate-900">Additional Persons</span>
         </label>
-        {additionalPersonsEnabled && (
-          <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-            <label className="text-sm text-slate-700">Price per additional person</label>
-            <input
-              type="number"
-              value={additionalPersonPrice ?? ''}
-              onChange={(e) => setField('additionalPersonPrice', e.target.value ? parseFloat(e.target.value) : null)}
-              placeholder="USD"
-              className="h-10 w-full sm:w-28 rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-            />
-          </div>
-        )}
+        <p className="mt-2 text-xs text-slate-500 leading-relaxed">
+          Per-person pricing beyond a group band isn&apos;t supported yet. Add another group size band instead.
+        </p>
       </div>
     </div>
   )
